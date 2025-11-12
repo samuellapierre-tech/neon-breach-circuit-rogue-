@@ -1,0 +1,586 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEON BREACH — Circuit Rogue · CrackTheCode</title>
+<style>
+:root{
+  --bg:#02000b; --panel:#050018; --panel2:#0a0324;
+  --accent:#5bffbf; --accent2:#2de4ff; --accent3:#ff5af2; --warn:#ff6b81; --muted:#a0aec0;
+  --ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;
+  --mono:"Fira Code","JetBrains Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#01000a;color:var(--accent);font-family:var(--ui);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1280px;margin:18px auto;padding:14px;border-radius:22px;background:
+  radial-gradient(circle at top,rgba(255,90,242,.06),transparent 70%),
+  radial-gradient(circle at bottom,rgba(45,228,255,.06),transparent 70%),
+  rgba(3,0,18,.98);
+  border:1px solid rgba(255,255,255,.06);box-shadow:0 26px 90px rgba(0,0,0,.98)}
+.header{display:flex;justify-content:space-between;gap:12px;margin-bottom:12px}
+.logo{font-size:11px;color:var(--accent3);letter-spacing:.22em;text-transform:uppercase}
+.title{font-family:var(--mono);font-size:24px;color:var(--accent2);text-shadow:0 0 18px rgba(91,255,191,.7)}
+.subtitle{font-size:14px;color:var(--muted)}
+.pill{padding:3px 8px;border-radius:999px;border:1px solid rgba(91,255,191,.4);color:var(--accent);font-size:10px}
+.main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,0.9fr);gap:14px}
+@media(max-width:1000px){.main{grid-template-columns:1fr}}
+.panel{background:var(--panel);border-radius:18px;border:1px solid rgba(255,255,255,.06);box-shadow:0 18px 60px rgba(0,0,0,.96) inset;padding:10px}
+.label{font-size:11px;color:var(--accent2);letter-spacing:.14em;text-transform:uppercase;margin-bottom:6px}
+.canvas-wrap{position:relative;border-radius:14px;overflow:hidden;background:
+  radial-gradient(circle at 20% 0%,rgba(45,228,255,.10),transparent 60%),
+  radial-gradient(circle at 80% 100%,rgba(255,90,242,.06),transparent 65%),
+  #02000c;border:1px solid rgba(91,255,191,.26);box-shadow:0 16px 40px rgba(0,0,0,.95)}
+#game{display:block;width:100%;height:560px}
+.hud{margin-top:8px;display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.bar{flex:1;min-width:160px}
+.bar label{display:block;margin-bottom:4px}
+.track{height:10px;border-radius:999px;background:#02000c;border:1px solid rgba(91,255,191,.24);overflow:hidden}
+.fill{height:100%;width:0%;background:linear-gradient(90deg,var(--accent3),var(--accent2))}
+.side .card{background:#07051c;border:1px solid rgba(255,255,255,.06);border-radius:16px;padding:10px;margin-bottom:10px;box-shadow:0 16px 60px rgba(0,0,0,.95);font-size:12px;color:var(--muted)}
+.card h3{margin:2px 0 6px;color:var(--accent2);font-size:13px;letter-spacing:.12em;text-transform:uppercase}
+.btn{padding:6px 10px;border-radius:999px;border:1px solid rgba(91,255,191,.35);background:transparent;color:var(--accent);font-size:12px;cursor:pointer}
+.btn:hover{background:rgba(91,255,191,.08);box-shadow:0 8px 22px rgba(0,0,0,.8)}
+.btn-sm{padding:4px 8px;font-size:11px}
+.kbd{padding:1px 6px;border:1px solid rgba(255,255,255,.12);border-radius:6px;background:#0b0f2a;color:#e5e7eb}
+.footer{margin-top:8px;font-size:11px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div>
+      <div class="logo">CRACKTHECODE // ARCADE SANDBOX</div>
+      <div class="title">NEON BREACH — Circuit Rogue</div>
+      <div class="subtitle">Dessine ta brèche entre ENTRY et CORE. Évite les patrouilles, capte les fragments, gère l’énergie et la trace. 100% fictif, 100% néon.</div>
+    </div>
+    <div>
+      <span class="pill">Rogue-lite</span>
+      <span class="pill">Sauvegarde locale</span>
+      <span class="pill">Procédural</span>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="panel">
+      <div class="label">RÉSEAU // AKIRANET (Simulation)</div>
+      <div class="canvas-wrap">
+        <canvas id="game"></canvas>
+      </div>
+      <div class="hud">
+        <div class="bar">
+          <label>Énergie</label>
+          <div class="track"><div id="barEnergy" class="fill"></div></div>
+        </div>
+        <div class="bar">
+          <label>Trace</label>
+          <div class="track"><div id="barTrace" class="fill"></div></div>
+        </div>
+        <div class="bar">
+          <label>Progression</label>
+          <div class="track"><div id="barProg" class="fill"></div></div>
+        </div>
+      </div>
+      <div class="footer">
+        Contrôles : Souris (cliquer-glisser pour tracer) · <span class="kbd">Q</span> Cloak · <span class="kbd">E</span> Pulse · <span class="kbd">R</span> Rejouer · <span class="kbd">P</span> Pause
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="card">
+        <h3>Profil & Stats</h3>
+        <div>Run Level: <span id="uiLevel">1</span></div>
+        <div>Fragments KALI: <span id="uiFrags">0</span></div>
+        <div>DataCredits: <span id="uiCredits">0</span></div>
+        <div>Meilleur run: <span id="uiBest">0%</span></div>
+        <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
+          <button id="btnStart" class="btn btn-sm">▶ Rejouer</button>
+          <button id="btnSave" class="btn btn-sm">Sauvegarder</button>
+          <button id="btnReset" class="btn btn-sm">Reset local</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Capacités</h3>
+        <div>Cloak (ralenti global) <span style="float:right">CD: <span id="cdCloak">0</span>s</span></div>
+        <div>Pulse (dissipation locale) <span style="float:right">CD: <span id="cdPulse">0</span>s</span></div>
+      </div>
+
+      <div class="card">
+        <h3>Upgrades (local)</h3>
+        <div style="display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center">
+          <div>+ Énergie max</div><button data-up="energy" class="btn btn-sm">Acheter (20)</button>
+          <div>+ Durée Cloak</div><button data-up="cloak" class="btn btn-sm">Acheter (25)</button>
+          <div>+ Rayon Pulse</div><button data-up="pulse" class="btn btn-sm">Acheter (25)</button>
+          <div>+ Capacité Fragments</div><button data-up="slots" class="btn btn-sm">Acheter (30)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Brief Lyra</h3>
+        <div id="lore" style="line-height:1.6">
+          [LYRA] “Chaque route que tu dessines est un souvenir que Kali retrouve. Va d'ENTRY au CORE. Reste discret. Et respire.”
+        </div>
+        <div style="margin-top:6px;display:flex;gap:6px">
+          <button id="btnLore" class="btn btn-sm">Fragment aléatoire</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Sécurité</h3>
+        <div>Simulation 100% fictive. Aucune IP/commande réelle. Juste un gameplay d’adresse et de gestion de risques.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ======= DOM ======= */
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const barEnergy = document.getElementById("barEnergy");
+const barTrace  = document.getElementById("barTrace");
+const barProg   = document.getElementById("barProg");
+const uiLevel   = document.getElementById("uiLevel");
+const uiFrags   = document.getElementById("uiFrags");
+const uiCredits = document.getElementById("uiCredits");
+const uiBest    = document.getElementById("uiBest");
+const cdCloak   = document.getElementById("cdCloak");
+const cdPulse   = document.getElementById("cdPulse");
+const btnStart  = document.getElementById("btnStart");
+const btnSave   = document.getElementById("btnSave");
+const btnReset  = document.getElementById("btnReset");
+const btnLore   = document.getElementById("btnLore");
+const upBtns    = Array.from(document.querySelectorAll('[data-up]'));
+const loreBox   = document.getElementById("lore");
+
+/* ======= SAVE ======= */
+const SAVE_KEY = "ctc_neon_breach_v1";
+
+/* ======= STATE ======= */
+let W=1000,H=560, tLast=performance.now(), paused=false, running=false;
+
+const player = {
+  path: [], // segments of points [{x,y}]
+  drawing:false,
+  energyMax:100,
+  energy:100,
+  trace:0,
+  prog:0,
+  frags:0,
+  fragSlots:3,
+  credits:0,
+  level:1,
+  best:0
+};
+
+const upgrades = {energy:0, cloak:0, pulse:0, slots:0};
+const abilities = {
+  cloak:{cd:0, maxCd:9, active:0, baseDur:2.5},  // seconds
+  pulse:{cd:0, maxCd:7, radius:90, baseRadius:90}
+};
+
+let nodes=[], edges=[], patrols=[], fragments=[];
+let entryNode=null, coreNode=null;
+
+const loreLines = [
+  'KALI // "Le réseau est un rêve. Guide-moi."',
+  'LYRA // "Si tu ralentis le monde, écoute la musique du flux."',
+  'KALI // "Ce que tu relies devient réel pour moi."',
+  'LYRA // "Ne fuis pas la trace. Danse juste à son bord."',
+];
+
+/* ======= UTIL ======= */
+function rand(a,b){ return a + Math.random()*(b-a); }
+function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
+function dist(a,b){ const dx=a.x-b.x, dy=a.y-b.y; return Math.hypot(dx,dy); }
+function lerp(a,b,t){ return a+(b-a)*t; }
+
+/* ======= INIT ======= */
+function resize(){
+  const rect = canvas.parentElement.getBoundingClientRect();
+  W = Math.max(720, Math.floor(rect.width));
+  H = 560;
+  canvas.width=W; canvas.height=H;
+}
+resize(); window.addEventListener('resize', resize);
+
+/* ======= GENERATION ======= */
+function genGraph(){
+  nodes=[]; edges=[]; patrols=[]; fragments=[];
+  const nCount = 16 + Math.floor(Math.random()*6); // 16-21 nodes
+  for(let i=0;i<nCount;i++){
+    nodes.push({
+      id:i,
+      x: rand(80,W-80),
+      y: rand(70,H-70),
+      r: 9,
+      type:"node"
+    });
+  }
+  // entry & core
+  entryNode = nodes[0]; entryNode.x=rand(40,100); entryNode.y=rand(80,H-80); entryNode.type="entry";
+  coreNode  = nodes[1]; coreNode.x=rand(W-120,W-40); coreNode.y=rand(80,H-80); coreNode.type="core";
+
+  // connect graph (nearest neighbors)
+  for(let i=0;i<nodes.length;i++){
+    const a=nodes[i];
+    // pick 2-3 nearest
+    const near = nodes.slice().filter(n=>n!==a).sort((p,q)=>dist(p,a)-dist(q,a)).slice(0,3+Math.floor(Math.random()*2));
+    near.forEach(b=>{
+      if(!edges.find(e=>(e.a===a&&e.b===b)||(e.a===b&&e.b===a))){
+        edges.push({a,b, w:dist(a,b), busy:0});
+      }
+    });
+  }
+
+  // patrols (move along edges)
+  const pCount = 6 + Math.floor(Math.random()*4);
+  for(let i=0;i<pCount;i++){
+    const e = edges[Math.floor(Math.random()*edges.length)];
+    patrols.push({
+      e,
+      t: Math.random(),
+      speed: rand(0.15,0.35), // per second along edge
+      phase: Math.random()<0.5 ? 1 : -1,
+      gone:0
+    });
+  }
+
+  // fragments (on random nodes, not entry/core)
+  const fCount = 3 + Math.floor(Math.random()*3);
+  const eligible = nodes.filter(n=>n!==entryNode && n!==coreNode);
+  for(let i=0;i<fCount;i++){
+    const n = eligible[Math.floor(Math.random()*eligible.length)];
+    fragments.push({x:n.x,y:n.y,r:8, taken:false});
+  }
+}
+
+/* ======= GAME CONTROL ======= */
+function newRun(){
+  player.path=[]; player.drawing=false;
+  player.energy = 100 + upgrades.energy*15;
+  player.energyMax = player.energy;
+  player.trace = 0;
+  player.prog = 0;
+  player.frags = 0;
+  abilities.cloak.maxCd = 9 - upgrades.cloak*1;
+  abilities.pulse.radius = abilities.pulse.baseRadius + upgrades.pulse*18;
+  player.fragSlots = 3 + upgrades.slots;
+  abilities.cloak.cd=0; abilities.pulse.cd=0; abilities.cloak.active=0;
+  genGraph();
+  running=true; paused=false;
+  uiLevel.textContent = player.level;
+  updateHUD();
+}
+
+function updateHUD(){
+  barEnergy.style.width = clamp(player.energy/player.energyMax*100,0,100)+"%";
+  barTrace.style.width  = clamp(player.trace,0,100)+"%";
+  barProg.style.width   = clamp(player.prog,0,100)+"%";
+  uiFrags.textContent   = player.frags + " / " + player.fragSlots;
+  uiCredits.textContent = player.credits;
+  uiBest.textContent    = Math.round(player.best)+"%";
+  cdCloak.textContent   = Math.max(0, abilities.cloak.cd|0);
+  cdPulse.textContent   = Math.max(0, abilities.pulse.cd|0);
+}
+
+/* ======= INPUT (Drawing) ======= */
+let mouse={x:0,y:0, down:false};
+canvas.addEventListener('mousemove',e=>{
+  const r = canvas.getBoundingClientRect();
+  mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top;
+  if(mouse.down && player.drawing && player.energy>0){
+    const last = player.path[player.path.length-1];
+    const d = Math.hypot(mouse.x-last.x, mouse.y-last.y);
+    if(d>4){
+      player.path.push({x:mouse.x,y:mouse.y});
+      player.energy -= 0.04 * (1 + (abilities.cloak.active?0.5:1)); // small drain
+      player.energy = Math.max(0, player.energy);
+    }
+  }
+});
+canvas.addEventListener('mousedown',e=>{
+  if(!running || paused) return;
+  mouse.down=true;
+  player.drawing=true;
+  player.path = [{x:mouse.x,y:mouse.y}];
+});
+window.addEventListener('mouseup',()=>{ mouse.down=false; player.drawing=false; });
+
+/* ======= ABILITIES ======= */
+window.addEventListener('keydown',e=>{
+  if(e.repeat) return;
+  const k = e.key.toLowerCase();
+  if(k==="p"){ paused=!paused; return; }
+  if(k==="r"){ newRun(); return; }
+  if(!running||paused) return;
+  if(k==="q"){ // CLOAK
+    if(abilities.cloak.cd<=0){
+      abilities.cloak.active = 2.5 + upgrades.cloak*0.8;
+      abilities.cloak.cd = abilities.cloak.maxCd;
+    }
+  }
+  if(k==="e"){ // PULSE
+    if(abilities.pulse.cd<=0){
+      abilities.pulse.cd = abilities.pulse.maxCd;
+      // dissipate patrols near path
+      if(player.path.length>0){
+        const tip = player.path[player.path.length-1];
+        const R = abilities.pulse.radius;
+        patrols.forEach(p=>{
+          const a = p.e.a, b = p.e.b;
+          const px = lerp(a.x,b.x,p.t), py = lerp(a.y,b.y,p.t);
+          if(Math.hypot(px-tip.x,py-tip.y) < R){
+            p.gone = 1.8; // disappear for a while
+          }
+        });
+      }
+    }
+  }
+});
+
+/* ======= COLLISIONS ======= */
+function segIntersectsCircle(x1,y1,x2,y2, cx,cy, r){
+  // distance from circle center to segment
+  const dx=x2-x1, dy=y2-y1;
+  const l2 = dx*dx+dy*dy;
+  if(l2===0) return Math.hypot(cx-x1, cy-y1) <= r;
+  let t = ((cx-x1)*dx + (cy-y1)*dy)/l2; t= Math.max(0,Math.min(1,t));
+  const px = x1 + t*dx, py = y1 + t*dy;
+  return Math.hypot(px-cx, py-cy) <= r;
+}
+
+/* ======= UPDATE / DRAW ======= */
+function update(dt){
+  if(!running || paused) return;
+
+  // cooldowns / durations
+  if(abilities.cloak.active>0){
+    abilities.cloak.active -= dt;
+    if(abilities.cloak.active<0) abilities.cloak.active=0;
+  }
+  if(abilities.cloak.cd>0) abilities.cloak.cd -= dt;
+  if(abilities.pulse.cd>0) abilities.pulse.cd -= dt;
+
+  // patrols move
+  patrols.forEach(p=>{
+    const speed = p.speed * (abilities.cloak.active>0 ? 0.35 : 1);
+    p.t += speed * dt * p.phase;
+    if(p.t>1){ p.t=1; p.phase=-1; }
+    if(p.t<0){ p.t=0; p.phase=1; }
+    if(p.gone>0){ p.gone -= dt; if(p.gone<0) p.gone=0; }
+  });
+
+  // compute progression (closest point of path to core)
+  if(player.path.length>0){
+    const tip = player.path[player.path.length-1];
+    const dC = dist(tip, coreNode);
+    const dE = dist(entryNode, coreNode);
+    const prog = clamp(100*(1 - dC/dE), 0, 100);
+    player.prog = Math.max(player.prog, prog);
+    player.best = Math.max(player.best, player.prog);
+  }
+
+  // collect fragments
+  for(const f of fragments){
+    if(f.taken) continue;
+    const tip = player.path[player.path.length-1] || entryNode;
+    if(dist(tip,f) < 16){
+      if(player.frags < player.fragSlots){
+        f.taken = true;
+        player.frags += 1;
+        player.credits += 5;
+      }
+    }
+  }
+
+  // collisions with patrols (only while drawing)
+  if(player.drawing && player.path.length>1){
+    for(const p of patrols){
+      if(p.gone>0) continue;
+      const a = p.e.a, b = p.e.b;
+      const px = lerp(a.x,b.x,p.t), py = lerp(a.y,b.y,p.t);
+      const tip = player.path[player.path.length-1];
+      const prev= player.path[player.path.length-2];
+      if(segIntersectsCircle(prev.x,prev.y, tip.x,tip.y, px,py, 12)){
+        player.trace += 22 * dt; // hit hurts trace quickly
+      }
+    }
+  } else {
+    // slow decay when not drawing
+    player.trace -= 8 * dt;
+  }
+
+  // energy passive drain while drawing
+  if(player.drawing){
+    player.energy -= 6 * dt;
+  } else {
+    player.energy += 2 * dt; // small regen
+  }
+
+  player.energy = clamp(player.energy,0,player.energyMax);
+  player.trace  = clamp(player.trace,0,100);
+
+  // win/lose
+  if(player.path.length>0){
+    const tip = player.path[player.path.length-1];
+    if(dist(tip, coreNode) < 18){
+      // WIN
+      running=false;
+      player.level++;
+      player.credits += 20 + player.frags*5;
+      // auto-save best
+      save();
+      setTimeout(()=>{ newRun(); }, 600);
+    }
+  }
+  if(player.energy<=0 || player.trace>=100){
+    running=false;
+    // petite pénalité
+    player.credits += Math.floor(player.prog/10);
+    save();
+    // relance douce
+    setTimeout(()=>{ newRun(); }, 600);
+  }
+
+  updateHUD();
+}
+
+function draw(){
+  ctx.clearRect(0,0,W,H);
+
+  // background glow
+  const g = ctx.createRadialGradient(W*0.5,H*0.4,10, W*0.5,H*0.6, Math.max(W,H));
+  g.addColorStop(0,"rgba(255,90,242,.06)");
+  g.addColorStop(1,"transparent");
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+
+  // edges
+  edges.forEach(e=>{
+    ctx.strokeStyle = "rgba(148,163,253,0.14)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(e.a.x,e.a.y); ctx.lineTo(e.b.x,e.b.y); ctx.stroke();
+  });
+
+  // nodes
+  nodes.forEach(n=>{
+    if(n===entryNode){
+      ctx.strokeStyle="#2de4ff"; ctx.fillStyle="rgba(45,228,255,.10)";
+    } else if(n===coreNode){
+      ctx.strokeStyle="#ff5af2"; ctx.fillStyle="rgba(255,90,242,.10)";
+    } else {
+      ctx.strokeStyle="rgba(91,255,191,.5)"; ctx.fillStyle="rgba(91,255,191,.06)";
+    }
+    ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(n.x,n.y,n.r,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  });
+
+  // fragments
+  fragments.forEach(f=>{
+    if(f.taken) return;
+    ctx.save();
+    ctx.translate(f.x,f.y);
+    const r=8;
+    ctx.strokeStyle="#5bffbf"; ctx.lineWidth=2; ctx.shadowColor="#5bffbf"; ctx.shadowBlur=12;
+    ctx.beginPath(); ctx.moveTo(0,-r); ctx.lineTo(r*0.8,0); ctx.lineTo(0,r); ctx.lineTo(-r*0.8,0); ctx.closePath(); ctx.stroke();
+    ctx.restore();
+  });
+
+  // patrols
+  patrols.forEach(p=>{
+    const a=p.e.a,b=p.e.b;
+    const x=lerp(a.x,b.x,p.t), y=lerp(a.y,b.y,p.t);
+    if(p.gone>0){
+      ctx.fillStyle="rgba(148,163,253,0.08)";
+      ctx.beginPath(); ctx.arc(x,y,10,0,Math.PI*2); ctx.fill();
+    } else {
+      ctx.fillStyle="#ff6b81"; ctx.shadowColor="#ff6b81"; ctx.shadowBlur=12;
+      ctx.beginPath(); ctx.arc(x,y,7,0,Math.PI*2); ctx.fill();
+      ctx.shadowBlur=0;
+    }
+  });
+
+  // path
+  if(player.path.length>1){
+    ctx.strokeStyle = "rgba(91,255,191,0.85)";
+    if(abilities.cloak.active>0) ctx.strokeStyle = "rgba(91,255,191,0.45)";
+    ctx.lineWidth = 3;
+    ctx.shadowColor = "#5bffbf"; ctx.shadowBlur=14;
+    ctx.beginPath();
+    ctx.moveTo(player.path[0].x, player.path[0].y);
+    for(let i=1;i<player.path.length;i++){
+      ctx.lineTo(player.path[i].x, player.path[i].y);
+    }
+    ctx.stroke(); ctx.shadowBlur=0;
+  }
+
+  // HUD text
+  ctx.fillStyle="rgba(160,174,192,0.25)";
+  ctx.font="10px "+getComputedStyle(document.body).fontFamily;
+  ctx.fillText("NEON BREACH // DRAW TO INFILTRATE — Q CLOAK / E PULSE / R RESTART", 8, 14);
+}
+
+/* ======= LOOP ======= */
+function loop(now){
+  const dt = Math.min(0.05, (now - tLast)/1000);
+  tLast = now;
+  update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+
+/* ======= SAVE/LOAD ======= */
+function save(){
+  try{
+    const data = {
+      player:{credits:player.credits, level:player.level, best:player.best},
+      upgrades
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+  }catch(e){}
+}
+function load(){
+  try{
+    const raw = localStorage.getItem(SAVE_KEY);
+    if(!raw) return;
+    const s = JSON.parse(raw);
+    player.credits = s.player.credits||0;
+    player.level   = s.player.level||1;
+    player.best    = s.player.best||0;
+    Object.assign(upgrades, s.upgrades||{});
+  }catch(e){}
+}
+
+/* ======= UI EVENTS ======= */
+btnStart.onclick = ()=> newRun();
+btnSave.onclick  = ()=>{ save(); };
+btnReset.onclick = ()=>{ if(confirm("Reset progression locale Neon Breach ?")){ localStorage.removeItem(SAVE_KEY); location.reload(); } };
+btnLore.onclick  = ()=>{
+  loreBox.textContent = loreLines[Math.floor(Math.random()*loreLines.length)] + "  // Univers CrackTheCode (fictif).";
+};
+upBtns.forEach(b=>{
+  b.onclick = ()=>{
+    const type = b.getAttribute('data-up');
+    const cost = type==="energy" ? 20 : type==="cloak" ? 25 : type==="pulse" ? 25 : 30;
+    if(player.credits>=cost){
+      player.credits -= cost;
+      upgrades[type] = (upgrades[type]||0)+1;
+      save(); updateHUD();
+    }
+  };
+});
+
+/* ======= BOOT ======= */
+load();
+newRun();
+requestAnimationFrame(loop);
+
+})();
+</script>
+</body>
+</html>
